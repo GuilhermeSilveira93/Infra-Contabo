@@ -34,3 +34,12 @@ todo SealedSecret do cluster fica ilegível.
 6. **Limpar o Assessoria-Educacional:** remover `k8s/argocd/{install,sealed-secrets,sealed-secrets-app.yaml,infra-project.yaml}`; o projeto `educa` já não tem
    acesso a `kube-system`.
 
+
+## Estado atual (migração concluída em 2026-10-16)
+
+- A Application `sealed-secrets` é mantida por este repo (projeto `infra`); o controller não foi recriado
+  (mesmo pod, chave `sealed-secrets-keyhnvm9` intacta) e os SealedSecrets de `educa` seguem decifrando.
+- O Assessoria-Educacional perdeu `k8s/argocd/install`, `sealed-secrets/`, `sealed-secrets-app.yaml` e `infra-project.yaml`;
+  ficou só o projeto e a Application `educa`.
+- O Argo CD continua instalado por `kubectl --context contabo apply -k argocd/install --server-side` (bootstrap manual, sem Application).
+- Backup da chave privada do controller: fora do git (`sealed-secrets-key-contabo.yaml`, guardar em cofre).
