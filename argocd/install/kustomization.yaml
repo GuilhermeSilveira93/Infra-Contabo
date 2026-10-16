@@ -1,0 +1,25 @@
+# Instalação (bootstrap) do Argo CD no cluster. Aplicar uma única vez:
+#   kubectl apply -k k8s/argocd/install --server-side
+# (server-side porque os CRDs do Argo CD passam do limite de anotação do apply comum).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: argocd
+
+resources:
+  - namespace.yaml
+  # Versão fixa: atualizar de propósito, nunca seguir "stable".
+  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.1.0/manifests/install.yaml
+
+patches:
+  # O HTTPS é terminado antes do cluster: o argocd-server fala HTTP simples atrás do ingress.
+  - target:
+      kind: ConfigMap
+      name: argocd-cmd-params-cm
+    patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: argocd-cmd-params-cm
+      data:
+        server.insecure: "true"

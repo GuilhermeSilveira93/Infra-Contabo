@@ -1,0 +1,26 @@
+# AppProject da plataforma do cluster (separado dos apps: eles não ganham acesso a kube-system).
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: infra
+  namespace: argocd
+spec:
+  description: Componentes de infraestrutura do cluster contabo
+  sourceRepos:
+    - git@github.com:GuilhermeSilveira93/Infra-Contabo.git
+    # Manifests remotos referenciados pelo kustomize do Sealed Secrets.
+    - https://github.com/bitnami/sealed-secrets.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: kube-system
+  # O controller do Sealed Secrets traz CRD e ClusterRole (recursos de cluster).
+  clusterResourceWhitelist:
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+  namespaceResourceWhitelist:
+    - group: '*'
+      kind: '*'

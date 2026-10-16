@@ -1,0 +1,36 @@
+# Infra-Contabo
+
+Plataforma do cluster **contabo** (ambiente pessoal), via GitOps. Aqui ficam os componentes de infraestrutura; os apps
+(Assessoria-Educacional) ficam nos repos deles e só consomem o que a plataforma oferece.
+
+```
+argocd/install/            # bootstrap do Argo CD (v3.1.0, server.insecure: HTTPS terminado antes do cluster)
+argocd/infra-project.yaml  # AppProject "infra": único com acesso a kube-system e recursos de cluster
+apps/                      # uma Application por componente
+components/sealed-secrets/ # controller do Sealed Secrets (0.40.0, versão fixa)
+```
+
+Regras:
+- Um componente de plataforma tem **uma** Application, e ela mora aqui. Dois donos para o mesmo recurso brigam.
+- Versões fixas nos manifestos; atualizar de propósito, nunca seguir `stable`/`latest`.
+- Apps não têm permissão em `kube-system` nem recursos de cluster (projetos próprios, sem `clusterResourceWhitelist`).
+- Sempre `kubectl --context contabo ...` em comandos que alteram algo: o kubeconfig é compartilhado entre terminais.
+
+## Migração do Sealed Secrets (hoje gerenciado pelo repo Assessoria-Educacional) para este repo
+
+Objetivo: trocar o dono da Application **sem recriar o controller**. Se o controller for removido, a chave privada some e
+todo SealedSecret do cluster fica ilegível.
+
+1. **Backup da chave privada** (cofre, nunca no git):
+   `kubectl --context contabo get secret -n kube-system -l sealedsecrets.bitnami.com/sealed-secrets-key -o yaml > sealed-secrets-key-contabo.yaml`
+2. **Acesso ao repo:** deploy key SSH só leitura para `Infra-Contabo` e Secret no Argo
+   (`kubectl --context contabo create secret generic repo-infra-contabo -n argocd --from-literal=type=git --from-literal=url=git@github.com:GuilhermeSilveira93/Infra-Contabo.git --from-file=sshPrivateKey=<chave>` e label `argocd.argoproj.io/secret-type=repository`).
+3. Commit e push deste repo na `main`.
+4. **Largar a Application antiga sem apagar o que ela criou:**
+   `kubectl --context contabo delete application sealed-secrets -n argocd --cascade=orphan`
+5. **Assumir:** `kubectl --context contabo apply -f argocd/infra-project.yaml -f apps/sealed-secrets-app.yaml`
+   e conferir `kubectl --context contabo get application -n argocd` → `sealed-secrets` Synced/Healthy,
+   com o pod do controller sem reinício (`AGE` inalterado).
+6. **Limpar o Assessoria-Educacional:** remover `k8s/argocd/{install,sealed-secrets,sealed-secrets-app.yaml,infra-project.yaml}`; o projeto `educa` já não tem
+   acesso a `kube-system`.
+

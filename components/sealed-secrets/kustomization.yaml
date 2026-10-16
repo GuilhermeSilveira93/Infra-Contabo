@@ -1,0 +1,9 @@
+# Controller do Sealed Secrets (kube-system, namespace padrão do kubeseal).
+# Gerenciado pelo Argo CD via apps/sealed-secrets-app.yaml. É a ÚNICA fonte deste componente no cluster:
+# nenhum repo de app deve ter outra Application apontando para o controller.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  # Versão fixa: atualizar de propósito.
+  - https://github.com/bitnami/sealed-secrets/releases/download/v0.40.0/controller.yaml

@@ -1,0 +1,5 @@
+# chaves e backups: nunca versionar
+sealed-secrets-key-*.yaml
+*.pem
+argocd-*
+!argocd/
