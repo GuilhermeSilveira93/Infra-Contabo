@@ -8,6 +8,7 @@ argocd/install/            # bootstrap do Argo CD (v3.1.0, server.insecure: HTTP
 argocd/infra-project.yaml  # AppProject "infra": único com acesso a kube-system e recursos de cluster
 apps/                      # uma Application por componente
 components/sealed-secrets/ # controller do Sealed Secrets (0.40.0, versão fixa)
+components/cert-manager-issuers/ # ClusterIssuers letsencrypt-prod (HTTP-01) e letsencrypt-dns (DNS-01 Cloudflare, curinga)
 ```
 
 Regras:
@@ -43,3 +44,24 @@ todo SealedSecret do cluster fica ilegível.
   ficou só o projeto e a Application `educa`.
 - O Argo CD continua instalado por `kubectl --context contabo apply -k argocd/install --server-side` (bootstrap manual, sem Application).
 - Backup da chave privada do controller: fora do git (`sealed-secrets-key-contabo.yaml`, guardar em cofre).
+
+## Emissores de certificado (cert-manager-issuers)
+
+O cert-manager (v1.15.3) segue instalado à parte; este repo mantém só os ClusterIssuers.
+
+- `letsencrypt-prod`: HTTP-01, um certificado por host.
+- `letsencrypt-dns`: DNS-01 na Cloudflare, para curinga (`*.dominio`). Zonas atendidas: `valtork.com.br`.
+  O token (`cloudflare-api-token`, namespace `cert-manager`) tem DNS:Edit + Zone:Read só nessas zonas.
+  Zona nova: incluir no token na Cloudflare.
+
+Trocar o token (Roll na Cloudflare) e selar de novo:
+
+```bash
+read -rs CF_TOKEN && kubectl --context contabo create secret generic cloudflare-api-token -n cert-manager \
+  --from-literal=api-token="$CF_TOKEN" --dry-run=client -o yaml \
+| kubeseal --context contabo --controller-namespace kube-system --controller-name sealed-secrets-controller \
+    --format yaml > components/cert-manager-issuers/cloudflare-api-token.yaml; unset CF_TOKEN
+```
+
+O projeto `infra` e as Applications de `apps/` são aplicados à mão:
+`kubectl --context contabo apply -f argocd/infra-project.yaml -f apps/`.

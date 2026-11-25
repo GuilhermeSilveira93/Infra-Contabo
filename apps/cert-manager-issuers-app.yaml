@@ -1,0 +1,20 @@
+# ClusterIssuers do cluster. Os segredos referenciados por um ClusterIssuer ficam no
+# namespace do cert-manager, por isso o destino é cert-manager.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager-issuers
+  namespace: argocd
+spec:
+  project: infra
+  source:
+    repoURL: git@github.com:GuilhermeSilveira93/Infra-Contabo.git
+    targetRevision: main
+    path: components/cert-manager-issuers
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cert-manager
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
