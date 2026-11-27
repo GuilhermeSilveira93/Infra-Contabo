@@ -76,6 +76,15 @@ O projeto `infra` e as Applications de `apps/` são aplicados à mão:
   Só interno (`postgres-service`, ClusterIP, desde 2026-11-27; antes era LoadBalancer no IP público do nó).
   Apps: `postgres-service.database.svc.cluster.local:5432`. Da máquina local:
   `kubectl --context contabo port-forward -n database svc/postgres-service 5432:5432`.
+
+Usuário `gui` (usado pelos apps e para acesso manual): a senha é aleatória e fica só nos secrets dos apps. Para ver:
+
+```bash
+kubectl --context contabo get secret humanitas-backend-secret -n educa \
+  -o jsonpath='{.data.DATABASE_URL}' | base64 -d | sed -E 's/.*[?&]password=([^&]*).*/\1/'; echo
+```
+
+Conectar (com o port-forward acima rodando): host `localhost`, porta `5432`, usuário `gui`, banco `educa_db` ou `mecanica`.
 - **Redis** (`components/database/redis`, Application `redis`): cache compartilhado, `redis://redis.database.svc.cluster.local:6379`.
   Sem disco nem senha; LRU com 192 MB para todos os apps juntos.
 
