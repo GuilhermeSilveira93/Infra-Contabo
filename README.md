@@ -73,6 +73,9 @@ O projeto `infra` e as Applications de `apps/` são aplicados à mão:
 ## Namespace `database` (tema dados)
 
 - **Postgres** (`postgres-0`, PVC `postgres-pvc` 10Gi): criado à mão, ainda fora do Argo e deste repo.
+  Só interno (`postgres-service`, ClusterIP, desde 2026-11-27; antes era LoadBalancer no IP público do nó).
+  Apps: `postgres-service.database.svc.cluster.local:5432`. Da máquina local:
+  `kubectl --context contabo port-forward -n database svc/postgres-service 5432:5432`.
 - **Redis** (`components/database/redis`, Application `redis`): cache compartilhado, `redis://redis.database.svc.cluster.local:6379`.
   Sem disco nem senha; LRU com 192 MB para todos os apps juntos.
 
