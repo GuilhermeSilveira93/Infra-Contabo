@@ -1,0 +1,20 @@
+# Redis compartilhado do cluster (cache). Os apps só consomem o Service; nenhum repo de app
+# deve ter outro Redis "de plataforma" ou outra Application apontando para este.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: redis
+  namespace: argocd
+spec:
+  project: infra
+  source:
+    repoURL: git@github.com:GuilhermeSilveira93/Infra-Contabo.git
+    targetRevision: main
+    path: components/database/redis
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: database
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

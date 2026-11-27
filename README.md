@@ -9,12 +9,16 @@ argocd/infra-project.yaml  # AppProject "infra": único com acesso a kube-system
 apps/                      # uma Application por componente
 components/sealed-secrets/ # controller do Sealed Secrets (0.40.0, versão fixa)
 components/cert-manager-issuers/ # ClusterIssuers letsencrypt-prod (HTTP-01) e letsencrypt-dns (DNS-01 Cloudflare, curinga)
+components/<tema>/<componente>/ # serviços de plataforma agrupados por namespace temático (ex.: database/redis)
 ```
 
 Regras:
 - Um componente de plataforma tem **uma** Application, e ela mora aqui. Dois donos para o mesmo recurso brigam.
 - Versões fixas nos manifestos; atualizar de propósito, nunca seguir `stable`/`latest`.
 - Apps não têm permissão em `kube-system` nem recursos de cluster (projetos próprios, sem `clusterResourceWhitelist`).
+- Serviços de plataforma ficam num namespace por **tema** (ex.: `database`), não um por componente; a pasta
+  `components/<tema>/` espelha o namespace. Componentes de terceiros mantêm o namespace de costume (`argocd`,
+  `kube-system`, `cert-manager`, `ingress-nginx`).
 - Sempre `kubectl --context contabo ...` em comandos que alteram algo: o kubeconfig é compartilhado entre terminais.
 
 ## Migração do Sealed Secrets (hoje gerenciado pelo repo Assessoria-Educacional) para este repo
@@ -65,3 +69,16 @@ read -rs CF_TOKEN && kubectl --context contabo create secret generic cloudflare-
 
 O projeto `infra` e as Applications de `apps/` são aplicados à mão:
 `kubectl --context contabo apply -f argocd/infra-project.yaml -f apps/`.
+
+## Namespace `database` (tema dados)
+
+- **Postgres** (`postgres-0`, PVC `postgres-pvc` 10Gi): criado à mão, ainda fora do Argo e deste repo.
+- **Redis** (`components/database/redis`, Application `redis`): cache compartilhado, `redis://redis.database.svc.cluster.local:6379`.
+  Sem disco nem senha; LRU com 192 MB para todos os apps juntos.
+
+O namespace em si não é gerenciado pelo Argo (já existia com o Postgres): apagar uma Application não pode levá-lo junto.
+
+Para um app usar o Redis:
+- prefixo próprio em todas as chaves (ex.: `mecanica:cache:`), nunca `FLUSHDB`/`FLUSHALL`;
+- tolerar o Redis fora do ar (só deixa de usar cache);
+- acrescentar o namespace do app em `components/database/redis/networkpolicy.yaml`.

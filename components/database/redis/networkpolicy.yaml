@@ -1,0 +1,24 @@
+# Redis sem senha: só os namespaces listados aqui falam com ele.
+# Para liberar um app novo, acrescente o namespace dele em "values".
+# Só vale se o CNI do cluster aplicar NetworkPolicy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-somente-apps-liberados
+spec:
+  podSelector:
+    matchLabels:
+      app: redis
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values:
+                  - mecanica
+      ports:
+        - protocol: TCP
+          port: 6379

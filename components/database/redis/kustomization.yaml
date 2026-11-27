@@ -1,0 +1,15 @@
+# Redis compartilhado do cluster (só cache, sem disco), no namespace de dados "database".
+# Gerenciado pelo Argo CD via apps/redis-app.yaml. Endereço para os apps:
+#   redis://redis.database.svc.cluster.local:6379
+# Cada app usa um prefixo próprio nas chaves (ex.: "mecanica:cache:").
+# O namespace "database" NÃO é gerenciado aqui (já existia, com o Postgres): se fosse, apagar
+# esta Application apagaria o namespace inteiro.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: database
+
+resources:
+  - deployment.yaml
+  - service.yaml
+  - networkpolicy.yaml

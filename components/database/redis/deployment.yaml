@@ -1,0 +1,55 @@
+# Só cache: sem disco, perder tudo num restart é ok (os apps voltam a buscar na origem).
+# LRU para nunca passar do limite. Atenção: o limite é de todos os apps juntos;
+# um app que grava muito pode expulsar as chaves de outro.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+spec:
+  revisionHistoryLimit: 3
+  # Uma instância: os apps têm de tolerar o Redis fora (só deixam de usar cache).
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+        - name: redis
+          # Versão fixa: atualizar de propósito.
+          image: redis:7.4.2-alpine
+          imagePullPolicy: IfNotPresent
+          args:
+            - --save
+            - ""
+            - --appendonly
+            - "no"
+            - --maxmemory
+            - 192mb
+            - --maxmemory-policy
+            - allkeys-lru
+          ports:
+            - containerPort: 6379
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            periodSeconds: 10
+            timeoutSeconds: 2
+          livenessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            periodSeconds: 20
+            timeoutSeconds: 2
+          resources:
+            requests:
+              cpu: 20m
+              memory: 128Mi
+            # Folga acima do maxmemory para buffers e fragmentação.
+            limits:
+              cpu: 250m
+              memory: 256Mi
